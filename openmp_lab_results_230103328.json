@@ -1,0 +1,223 @@
+{
+  "instructor": "Instructor - Sufyan bin Uzayr",
+  "student_name": "Dmitriy Kustov",
+  "student_id": 230103328,
+  "omp_layer": "omp",
+  "cpu_model": "AMD Ryzen 5 5600H with Radeon Graphics",
+  "cpu_cores": 12,
+  "run_mode": "FULL",
+  "parameters": {
+    "N_T1": 4066560,
+    "BINS_T1": 63,
+    "ITERS_T2": 39450000,
+    "PAD_STRIDE": 32,
+    "ROWS_T3": 14832,
+    "SKEW_MOD": 46,
+    "GRID_H": 384,
+    "GRID_W": 608,
+    "OMEGA_SOR": 1.78,
+    "SOR_SWEEPS": 600
+  },
+  "metrics": {
+    "task1": {
+      "N": 4066560,
+      "bins": 63,
+      "buggy_8_thread_runs": [
+        {
+          "run": 1,
+          "lost_counts": 860913,
+          "max_hist_bin_discrepancy": 13924,
+          "max_weight_bin_discrepancy": 19868.045033152302
+        },
+        {
+          "run": 2,
+          "lost_counts": 873052,
+          "max_hist_bin_discrepancy": 14169,
+          "max_weight_bin_discrepancy": 20656.016358748762
+        },
+        {
+          "run": 3,
+          "lost_counts": 863425,
+          "max_hist_bin_discrepancy": 14210,
+          "max_weight_bin_discrepancy": 20254.350188923985
+        },
+        {
+          "run": 4,
+          "lost_counts": 819724,
+          "max_hist_bin_discrepancy": 13399,
+          "max_weight_bin_discrepancy": 22174.480549106025
+        },
+        {
+          "run": 5,
+          "lost_counts": 859016,
+          "max_hist_bin_discrepancy": 13942,
+          "max_weight_bin_discrepancy": 19908.999638360634
+        },
+        {
+          "run": 6,
+          "lost_counts": 805300,
+          "max_hist_bin_discrepancy": 13213,
+          "max_weight_bin_discrepancy": 18817.102449518192
+        },
+        {
+          "run": 7,
+          "lost_counts": 837223,
+          "max_hist_bin_discrepancy": 13678,
+          "max_weight_bin_discrepancy": 19715.790580109257
+        },
+        {
+          "run": 8,
+          "lost_counts": 871072,
+          "max_hist_bin_discrepancy": 14160,
+          "max_weight_bin_discrepancy": 20255.85827266505
+        },
+        {
+          "run": 9,
+          "lost_counts": 843778,
+          "max_hist_bin_discrepancy": 13761,
+          "max_weight_bin_discrepancy": 19735.066563592292
+        },
+        {
+          "run": 10,
+          "lost_counts": 862913,
+          "max_hist_bin_discrepancy": 14055,
+          "max_weight_bin_discrepancy": 20177.868576044028
+        }
+      ],
+      "max_hist_discrepancy": 14210,
+      "max_weight_discrepancy": 22174.480549106025,
+      "safe_histogram_exact": true,
+      "safe_weighted_sums_bit_identical": true,
+      "worker_participation": {
+        "1": [
+          4066560
+        ],
+        "2": [
+          2067153,
+          1999407
+        ],
+        "4": [
+          1033745,
+          1033408,
+          1031037,
+          968370
+        ],
+        "8": [
+          516286,
+          517459,
+          517124,
+          516284,
+          515323,
+          515714,
+          516720,
+          451650
+        ]
+      },
+      "diagnosis": "The unsafe kernel lets multiple OpenMP workers update the same histogram bins and floating-point sums without synchronization, so increments and additions can be lost. A thread-private histogram removes write conflicts by giving each worker an independent row, followed by a deterministic merge. Floating-point addition is not associative, so different interleavings can produce different rounded sums even when integer increments are protected or otherwise correct. This implementation preserves the original input order within each bin, so each bin sum is reproducible across the required thread counts."
+    },
+    "task2": {
+      "iterations_per_worker": 39450000,
+      "pad_stride_int64": 32,
+      "pad_bytes": 256,
+      "scaling": {
+        "1": {
+          "unpadded_ms": 47.41610000201035,
+          "padded_ms": 48.3345000029658,
+          "outputs_equal": true
+        },
+        "2": {
+          "unpadded_ms": 47.82270000214339,
+          "padded_ms": 48.30199999923934,
+          "outputs_equal": true
+        },
+        "4": {
+          "unpadded_ms": 49.189299999852665,
+          "padded_ms": 49.55250000057276,
+          "outputs_equal": true
+        },
+        "8": {
+          "unpadded_ms": 50.442799998563714,
+          "padded_ms": 49.66430000058608,
+          "outputs_equal": true
+        }
+      },
+      "speedup_unpadded_over_padded_at_8_threads": 1.0156752435445269,
+      "diagnosis": "The unpadded array places adjacent 8-byte worker states in the same 64-byte cache line. Although each worker writes a distinct element, the MESI protocol tracks ownership at cache-line granularity, so repeated writes by one core can invalidate copies held by other cores. This false sharing creates coherence traffic that is unrelated to logical data sharing. Padding each worker row by at least eight int64 slots moves active state values onto separate cache lines and reduces those ownership transfers while preserving the same recurrence and final values."
+    },
+    "task3": {
+      "rows": 14832,
+      "skew_mod": 46,
+      "row_stride": 7919,
+      "static_ms": 37.016599999333266,
+      "static_worker_operations": [
+        1338727,
+        1338311,
+        1340007,
+        1339675,
+        1339431,
+        1341299,
+        1338931,
+        1338399
+      ],
+      "static_load_imbalance": 1.002232664903748,
+      "balanced_ms": 36.990500000683824,
+      "balanced_worker_operations": [
+        1340103,
+        1341883,
+        1336331,
+        1337247,
+        1338431,
+        1338907,
+        1339871,
+        1342007
+      ],
+      "balanced_load_imbalance": 1.0042474506690333,
+      "max_abs_output_difference": 0.0,
+      "validation_passed": true,
+      "diagnosis": "Static contiguous partitioning gives each worker a fixed neighboring range, so a cluster of high-cost rows can leave other workers idle at the implicit barrier. The balanced version uses a deterministic stride-interleaved permutation: each scheduled position maps to a distinct, widely separated row. The stride is selected to be coprime to the row count and to the workload period, distributing both large and small trip counts throughout the workers' iteration chunks. Each output row is still computed by the same arithmetic loop, so the static and balanced output arrays agree to the required tolerance."
+    },
+    "task4": {
+      "grid_shape": [
+        384,
+        608
+      ],
+      "omega": 1.78,
+      "sweeps": 600,
+      "thread_scaling": {
+        "1": {
+          "wall_ms": 188.1580999979633,
+          "speedup_vs_1_thread": 1.0,
+          "final_max_delta": 0.05068405396111331,
+          "max_abs_diff_vs_1_thread": 0.0
+        },
+        "2": {
+          "wall_ms": 108.52059999888297,
+          "speedup_vs_1_thread": 1.7338468456670904,
+          "final_max_delta": 0.05068405396111331,
+          "max_abs_diff_vs_1_thread": 0.0
+        },
+        "4": {
+          "wall_ms": 81.75219999975525,
+          "speedup_vs_1_thread": 2.301566196365683,
+          "final_max_delta": 0.05068405396111331,
+          "max_abs_diff_vs_1_thread": 0.0
+        },
+        "8": {
+          "wall_ms": 71.08599999992293,
+          "speedup_vs_1_thread": 2.646907970601346,
+          "final_max_delta": 0.05068405396111331,
+          "max_abs_diff_vs_1_thread": 0.0
+        }
+      },
+      "numerical_agreement_passed": true
+    }
+  },
+  "answers": {
+    "DIAGNOSIS_T1": "The unsafe kernel lets multiple OpenMP workers update the same histogram bins and floating-point sums without synchronization, so increments and additions can be lost. A thread-private histogram removes write conflicts by giving each worker an independent row, followed by a deterministic merge. Floating-point addition is not associative, so different interleavings can produce different rounded sums even when integer increments are protected or otherwise correct. This implementation preserves the original input order within each bin, so each bin sum is reproducible across the required thread counts.",
+    "DIAGNOSIS_T2": "The unpadded array places adjacent 8-byte worker states in the same 64-byte cache line. Although each worker writes a distinct element, the MESI protocol tracks ownership at cache-line granularity, so repeated writes by one core can invalidate copies held by other cores. This false sharing creates coherence traffic that is unrelated to logical data sharing. Padding each worker row by at least eight int64 slots moves active state values onto separate cache lines and reduces those ownership transfers while preserving the same recurrence and final values.",
+    "DIAGNOSIS_T3": "Static contiguous partitioning gives each worker a fixed neighboring range, so a cluster of high-cost rows can leave other workers idle at the implicit barrier. The balanced version uses a deterministic stride-interleaved permutation: each scheduled position maps to a distinct, widely separated row. The stride is selected to be coprime to the row count and to the workload period, distributing both large and small trip counts throughout the workers' iteration chunks. Each output row is still computed by the same arithmetic loop, so the static and balanced output arrays agree to the required tolerance."
+  },
+  "verification_digest": "6D702053119C4596C351",
+  "checksum_blob": "230103328|4066560|5591348.0487|31013304423043|30181295.138144|2768588.034185",
+  "total_runtime_seconds": 9.652409499998612
+}
